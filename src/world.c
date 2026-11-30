@@ -11,7 +11,7 @@ bool map_init(Map *map, int width, int height) {
     map->height = 0;
     map->tiles = NULL;
 
-    if (width <= 0 || height <= 0) return NULL;
+    if (width <= 0 || height <= 0) return false;
 
     size_t w = (size_t) width;
     size_t h = (size_t) height;

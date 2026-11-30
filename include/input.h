@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 
+
 typedef struct {
     float move_x;
     float move_y;

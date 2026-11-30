@@ -27,7 +27,7 @@ int main(void)
     SDL_Surface *surface = SDL_CreateSurface(
         400,
         200,
-        SDL_PIXELFORMAT_RBGA32
+        SDL_PIXELFORMAT_RGBA32
     );
 
     if (surface == NULL) {
@@ -55,7 +55,7 @@ int main(void)
     SDL_FillSurfaceRect(
         surface,
         NULL,
-        SDL_MapSurfaceRBG(surface, 188, 169, 101)
+        SDL_MapSurfaceRGBA(surface, 188, 169, 101, 255)
     );
 
     SDL_BlitSurface(surface, NULL, screen, &position);
