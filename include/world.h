@@ -19,4 +19,10 @@ Tile *map_get_tile(Map *map, int x, int y);
 // Release map allocated memory
 void map_destroy(Map *map);
 
+void map_generate_random(Map *map);
+
+const char *terrain_to_string(TerrainType type);
+
+void map_fill(Map *map, TerrainType type, bool walkable);
+
 #endif

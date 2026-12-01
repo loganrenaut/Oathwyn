@@ -10,7 +10,7 @@ SDL_LIBS = $(shell pkg-config --libs sdl3)
 
 BUILD_DIR = build
 
-GAME_SOURCES = src/main.c src/world.c
+GAME_SOURCES = src/main.c src/world.c src/input.c src/input_sdl.c src/game.c
 GAME_OBJECTS = $(GAME_SOURCES:src/%.c=$(BUILD_DIR)/%.o)
 
 TEST_OBJECTS = $(BUILD_DIR)/test_world.o $(BUILD_DIR)/world.o
@@ -28,6 +28,15 @@ $(BUILD_DIR)/main.o: src/main.c | $(BUILD_DIR)
 $(BUILD_DIR)/world.o: src/world.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(DEPFLAGS) -MF $(BUILD_DIR)/world.d -c $< -o $@
 
+$(BUILD_DIR)/input.o: src/input.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(DEPFLAGS) -MF $(BUILD_DIR)/input.d -c $< -o $@
+
+$(BUILD_DIR)/game.o: src/game.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(DEPFLAGS) -MF $(BUILD_DIR)/game.d -c $< -o $@
+
+$(BUILD_DIR)/input_sdl.o: src/input_sdl.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(SDL_CFLAGS) $(DEPFLAGS) -MF $(BUILD_DIR)/input_sdl.d -c $< -o $@
+
 $(BUILD_DIR)/test_world.o: tests/test_world.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(DEPFLAGS) -MF $(BUILD_DIR)/test_world.d -c $< -o $@
 
@@ -43,4 +52,4 @@ test: $(BUILD_DIR)/test_world
 clean:
 	rm -rf $(BUILD_DIR)
 
--include $(BUILD_DIR)/main.d $(BUILD_DIR)/world.d $(BUILD_DIR)/test_world.d
+-include $(BUILD_DIR)/*.d
