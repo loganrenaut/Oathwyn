@@ -98,6 +98,16 @@ void map_generate_random(Map *map){
     }
 }
 
+bool map_is_walkable(Map *map, int x, int y) {
+    Tile *tile = map_get_tile(map, x, y);
+
+    if (tile == NULL) {
+        return false;
+    }
+
+    return tile->walkable;
+}
+
 void map_destroy(Map *map) {
     if (map == NULL) return;
 

@@ -31,7 +31,7 @@ int main(void)
     for (int i = 0; i < world.height; i++) {
         for (int j = 0; j < world.width; j++) {
             Tile *tile = map_get_tile(&world, j, i);
-            printf("%s ", terrain_to_string(tile->type)); 
+            printf("%s(%d) ", terrain_to_string(tile->type), tile->walkable); 
             
         }
         printf("\n");
