@@ -25,18 +25,18 @@ GameInput input_consume(InputState *state) {
     // Vertical axis movement
     if(state->up_held && state->down_held){
         if(state->up_sequence >= state->down_sequence) {
-            input.move_y = 1.00f;
+            input.move_y = -1.00f;
         }
         else {
-            input.move_y = -1.00f;
+            input.move_y = 1.00f;
         }
     }
     else if (state->down_held) {
-        input.move_y  = -1.00f;
+        input.move_y  = 1.00f;
     }
     else if (state->up_held)
     {
-        input.move_y = 1.00f;
+        input.move_y = -1.00f;
     }
 
 // Normalize diagonal movement to prevent increased movement speed

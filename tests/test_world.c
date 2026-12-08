@@ -39,6 +39,54 @@ int main(void)
     assert(!map_init(&invalid_map, 10, -1));
     printf("PASS: invalid dimensions rejected\n");
 
+    // Test 6: Random terrain generation
+    map_generate_random(&map);
+
+    for (int y = 0; y < map.height; y++) {
+        for (int x = 0; x < map.width; x++) {
+            Tile *tile = map_get_tile(&map, x, y);
+
+            assert(tile != NULL);
+            assert(
+                tile->type == TERRAIN_GROUND ||
+                tile->type == TERRAIN_GRASS  ||
+                tile->type == TERRAIN_TREE   ||
+                tile->type == TERRAIN_WATER  ||
+                tile->type == TERRAIN_WALL
+            );
+
+            if (tile->type == TERRAIN_GROUND ||
+                tile->type == TERRAIN_GRASS) {
+                assert(tile->walkable == true);
+            }
+            else {
+                assert(tile->walkable == false);
+            }
+        }
+    }
+
+    printf("PASS: random terrain generation\n");
+
+        // Test 6: Walkability checks
+    Tile *ground = map_get_tile(&map, 0, 0);
+    Tile *wall = map_get_tile(&map, 1, 0);
+
+    ground->type = TERRAIN_GROUND;
+    ground->walkable = true;
+
+    wall->type = TERRAIN_WALL;
+    wall->walkable = false;
+
+    assert(map_is_walkable(&map, 0, 0) == true);
+    assert(map_is_walkable(&map, 1, 0) == false);
+
+    // Invalid coordinates must not be walkable.
+    assert(map_is_walkable(&map, -1, 0) == false);
+    assert(map_is_walkable(&map, 20, 0) == false);
+
+    printf("PASS: walkability checks\n");
+
+
     //Test 5: Destroy map safely
     map_destroy(&map);
 
@@ -49,5 +97,8 @@ int main(void)
 
     puts("All world tests passed.");
     
-    return 0;
+    
+return 0;
+
+   
 }

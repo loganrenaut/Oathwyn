@@ -8,7 +8,7 @@ typedef struct {
     float move_x;
     float move_y;
 
-    bool jump_pressed;              //New pressed event
+    bool jump_pressed;             //New pressed event
     bool jump_held;                 //Currently held
 
     bool interact_pressed;          //New pressed event
@@ -35,5 +35,6 @@ typedef struct {
     unsigned int right_sequence;
 } InputState;
 
+GameInput input_consume(InputState *state);
 
 #endif

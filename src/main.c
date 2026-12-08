@@ -1,82 +1,215 @@
 #include <SDL3/SDL.h>
-
 #include <stdbool.h>
 #include <stdlib.h>
+#include <stdio.h>
 
+#include "input_sdl.h"
+#include "input.h"
+#include "game.h"
+#include "world.h"
+#include <time.h>
+
+static Uint32 terrain_color(SDL_Surface *surface, TerrainType type) {
+    switch (type) {
+        case TERRAIN_GROUND:
+            return SDL_MapSurfaceRGBA(surface, 194, 178, 128, 255);
+
+        case TERRAIN_GRASS:
+            return SDL_MapSurfaceRGBA(surface, 70, 150, 70, 255);
+
+        case TERRAIN_WALL:
+            return SDL_MapSurfaceRGBA(surface, 100, 100, 100, 255);
+
+        case TERRAIN_WATER:
+            return SDL_MapSurfaceRGBA(surface, 50, 100, 200, 255);
+
+        case TERRAIN_ICE:
+            return SDL_MapSurfaceRGBA(surface, 180, 220, 240, 255);
+
+        case TERRAIN_TREE:
+            return SDL_MapSurfaceRGBA(surface, 30, 90, 40, 255);
+
+        case TERRAIN_CLIFF:
+            return SDL_MapSurfaceRGBA(surface, 120, 80, 50, 255);
+
+        case TERRAIN_LAVA:
+            return SDL_MapSurfaceRGBA(surface, 230, 70, 20, 255);
+
+        case TERRAIN_FIRE:
+            return SDL_MapSurfaceRGBA(surface, 255, 140, 0, 255);
+
+        default:
+            return SDL_MapSurfaceRGBA(surface, 0, 0, 0, 255);
+    }
+}
 
 int main(void) 
 {
+
+    const int TILE_SIZE = 16;
+    int section_size = TILE_SIZE / 3;
+
     if(!SDL_Init(SDL_INIT_VIDEO)) {
         SDL_Log("Oathwyn: SDL initialization failed: %s", SDL_GetError());
         return EXIT_FAILURE;
     }
 
+    srand((unsigned int)time(NULL));
+
+    Map world = {0};
+    Game game;
+    
+    if(!map_init(&world, 70, 70)) {
+        SDL_Log("Failed to initialize world map");
+        SDL_Quit();
+        return EXIT_FAILURE;
+    }
+
+    map_generate_random(&world);
+    Tile *spawn = map_get_tile(&world, 0, 0);
+    spawn->walkable = true;
+    game_init(&game, 0, 0);
+
     SDL_Window *window = SDL_CreateWindow(
         "Oathwyn Project",
+        1200,
         800,
-        600,
         0
     );
 
     if (window == NULL) {
         SDL_Log("Oathwyn: Window creation failed: %s", SDL_GetError());
+        map_destroy(&world);
         SDL_Quit();
         return EXIT_FAILURE;
     }
 
-    SDL_Surface *surface = SDL_CreateSurface(
-        400,
-        200,
-        SDL_PIXELFORMAT_RGBA32
-    );
-
-    if (surface == NULL) {
-        SDL_Log("Error creating surface: %s", SDL_GetError());
-        SDL_DestroyWindow(window);
-        SDL_Quit();
-        return EXIT_FAILURE;
-    }
 
     SDL_Surface *screen = SDL_GetWindowSurface(window);
 
-    if(screen == NULL) {
+    if (screen == NULL) {
         SDL_Log("Error getting window surface: %s", SDL_GetError());
-        SDL_DestroySurface(surface);
         SDL_DestroyWindow(window);
+        map_destroy(&world);
         SDL_Quit();
         return EXIT_FAILURE;
     }
 
-    SDL_Rect position;
-
-    position.x = (screen->w - surface->w) / 2;
-    position.y = (screen->h - surface->h) / 2;
-
-    SDL_FillSurfaceRect(
-        surface,
-        NULL,
-        SDL_MapSurfaceRGBA(surface, 188, 169, 101, 255)
-    );
-
-    SDL_BlitSurface(surface, NULL, screen, &position);
-
-    SDL_UpdateWindowSurface(window);
-
     bool running = true;
     SDL_Event event;
+    InputState input_state = {0};
+
+    const double FIXED_DELTA_TIME = 1.0 / 60.0;
+    double accumulator = 0.0;
+    Uint64 previous_time = SDL_GetPerformanceCounter();
 
     while(running) {
         while(SDL_PollEvent(&event)) {
             if (event.type == SDL_EVENT_QUIT) {
                 running = false;
             }
+            input_sdl_process_event(&input_state, &event);
         }
+
+        if(!running) {
+            break;
+        }
+
+        Uint64 current_time = SDL_GetPerformanceCounter();
+
+        double elapsed_time = (double) (current_time - previous_time) 
+                            / SDL_GetPerformanceFrequency();
+    
+        if (elapsed_time > 0.25) {
+            elapsed_time = 0.25;
+        }
+        
+        previous_time = current_time;
+        accumulator += elapsed_time;
+
+        while (accumulator >= FIXED_DELTA_TIME) {
+
+            GameInput game_input = input_consume(&input_state);
+            game_update(&game, &game_input, &world, FIXED_DELTA_TIME);
+            accumulator -= FIXED_DELTA_TIME;
+        }
+
+        for (int y = 0; y < world.height; y++) {
+        for (int x = 0; x < world.width; x++) {
+
+            Tile *tile = map_get_tile(&world, x, y);
+
+            if (tile == NULL) {
+                continue;
+            }
+
+            SDL_Rect tile_rect = {
+                x * TILE_SIZE,
+                y * TILE_SIZE,
+                TILE_SIZE,
+                TILE_SIZE
+            };
+
+            Uint32 color = terrain_color(screen, tile->type);
+
+            SDL_FillSurfaceRect(screen, &tile_rect, color);
+        }
+    }
+
+    SDL_Rect avatar_rect = {
+        game.avatar.x * TILE_SIZE,
+        game.avatar.y * TILE_SIZE,
+        TILE_SIZE,
+        TILE_SIZE
+    };
+
+    Uint32 avatar_color = SDL_MapSurfaceRGBA(
+        screen, 220, 40, 40, 255
+    );
+
+    SDL_FillSurfaceRect(screen, &avatar_rect, avatar_color);
+
+    SDL_Rect indicator = {
+        game.avatar.x * TILE_SIZE,
+        game.avatar.y * TILE_SIZE,
+        section_size,
+        section_size
+    };
+
+    switch (game.avatar.facing) 
+    {
+    case DIRECTION_UP:
+        indicator.x += section_size;
+        break;
+
+    case DIRECTION_DOWN:
+        indicator.x += section_size;
+        indicator.y += TILE_SIZE - section_size;
+        break;
+
+    case DIRECTION_LEFT:
+        indicator.y += section_size;
+        break;
+
+    case DIRECTION_RIGHT:
+        indicator.x += TILE_SIZE - section_size;
+        indicator.y += section_size;
+        break;
+    }
+
+    Uint32 purple = SDL_MapSurfaceRGB(screen, 147, 51, 234);
+
+    SDL_FillSurfaceRect(screen, &indicator, purple);
+
+    
+    if (!SDL_UpdateWindowSurface(window)) {
+        SDL_Log("Error updating window surface: %s", SDL_GetError());
+    }
 
         SDL_Delay(16);
     }
 
-    SDL_DestroySurface(surface);
-    surface = NULL;
+    map_destroy(&world);
     SDL_DestroyWindow(window);
     SDL_Quit();
 

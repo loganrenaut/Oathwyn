@@ -13,10 +13,20 @@ typedef struct {
 // Allocate a map of requested dimension
 bool map_init(Map *map, int width, int height);
 
-//Return a tile or null coordinates are invalid
 Tile *map_get_tile(Map *map, int x, int y);
+
+//Return a tile or null coordinates are invalid
+const Tile *map_get_tile_const(const Map *map, int x, int y);
 
 // Release map allocated memory
 void map_destroy(Map *map);
+
+void map_generate_random(Map *map);
+
+const char *terrain_to_string(TerrainType type);
+
+bool map_is_walkable(const Map *map, int x, int y);
+
+void map_fill(Map *map, TerrainType type, bool walkable);
 
 #endif
