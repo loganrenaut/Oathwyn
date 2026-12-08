@@ -47,6 +47,7 @@ int main(void)
 {
 
     const int TILE_SIZE = 16;
+    int section_size = TILE_SIZE / 3;
 
     if(!SDL_Init(SDL_INIT_VIDEO)) {
         SDL_Log("Oathwyn: SDL initialization failed: %s", SDL_GetError());
@@ -71,8 +72,8 @@ int main(void)
 
     SDL_Window *window = SDL_CreateWindow(
         "Oathwyn Project",
+        1200,
         800,
-        600,
         0
     );
 
@@ -167,6 +168,38 @@ int main(void)
     );
 
     SDL_FillSurfaceRect(screen, &avatar_rect, avatar_color);
+
+    SDL_Rect indicator = {
+        game.avatar.x * TILE_SIZE,
+        game.avatar.y * TILE_SIZE,
+        section_size,
+        section_size
+    };
+
+    switch (game.avatar.facing) 
+    {
+    case DIRECTION_UP:
+        indicator.x += section_size;
+        break;
+
+    case DIRECTION_DOWN:
+        indicator.x += section_size;
+        indicator.y += TILE_SIZE - section_size;
+        break;
+
+    case DIRECTION_LEFT:
+        indicator.y += section_size;
+        break;
+
+    case DIRECTION_RIGHT:
+        indicator.x += TILE_SIZE - section_size;
+        indicator.y += section_size;
+        break;
+    }
+
+    Uint32 purple = SDL_MapSurfaceRGB(screen, 147, 51, 234);
+
+    SDL_FillSurfaceRect(screen, &indicator, purple);
 
     
     if (!SDL_UpdateWindowSurface(window)) {

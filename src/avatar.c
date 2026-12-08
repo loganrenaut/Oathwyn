@@ -26,3 +26,28 @@ bool avatar_try_move(Avatar *avatar, const Map *map, int dx, int dy) {
 
     return true;
 }
+
+
+void avatar_get_front_tile(const Avatar *avatar, int *target_x, int *target_y) {
+    if (avatar == NULL || target_x == NULL || target_y == NULL) {
+        return;
+    }
+
+    *target_x = avatar->x;
+    *target_y = avatar->y;
+
+    switch (avatar->facing) {
+        case DIRECTION_UP:
+        (*target_y)--;
+        break;
+        case DIRECTION_DOWN:
+        (*target_y)++;
+        break;
+        case DIRECTION_LEFT:
+        (*target_x)--;
+        break;
+        case DIRECTION_RIGHT:
+        (*target_x)++;
+        break;
+    }
+}
