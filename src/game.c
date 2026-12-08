@@ -1,5 +1,57 @@
 #include "game.h"
+#include "avatar.h"
+#include <stdio.h>
+#include <math.h>
 
-void game_update(const GameInput *input, Map *world, double delta_time) {
+void game_init(Game *game, int x, int y ) {
 
+    if (game == NULL || x < 0 || y < 0) {
+        return;
+    }
+
+    game->avatar.x = x;
+    game->avatar.y = y;
+    game->movement_interval = 0.09;
+    game->movement_timer = 0.0;
+
+}
+
+void game_update(Game *game, const GameInput *input, const Map *world, double delta_time) {
+    
+    if (game == NULL || input == NULL || world == NULL || delta_time < 0.0 || !isfinite(delta_time)) {
+        return;
+    }
+
+    game->movement_timer += delta_time;
+
+    if (input->move_x == 0.0f && input->move_y == 0.0f) {
+        game->movement_timer = 0.0f;
+        return;
+    }
+
+    if (game->movement_timer >= game->movement_interval) {
+        
+        if (fabsf(input->move_x) > fabsf(input->move_y))
+        {
+            if(input->move_x > 0.0f) {
+                 avatar_try_move(&game->avatar, world, 1, 0);
+            }
+
+            else {
+                avatar_try_move(&game->avatar, world, -1, 0);
+            }
+        } 
+        
+        else {
+            if (input->move_y > 0.0f){
+                avatar_try_move(&game->avatar, world, 0, 1);
+            }
+            
+            else {
+                avatar_try_move(&game->avatar, world, 0, -1);
+            }
+        
+        }
+        game->movement_timer -= game->movement_interval;
+    }       
 }

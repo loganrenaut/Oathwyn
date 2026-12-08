@@ -46,6 +46,23 @@ bool map_init(Map *map, int width, int height) {
 }
 
 Tile *map_get_tile(Map *map, int x, int y) {
+    if(map == NULL || map->tiles == NULL) {
+        return NULL; 
+    }
+
+    if (x < 0 || 
+        y < 0 ||
+        x >= map->width ||
+        y >= map->height) {
+            return NULL;
+    }
+    
+    size_t index = (size_t)y * (size_t)map->width + (size_t)x;
+
+    return &map->tiles[index];
+}
+
+const Tile *map_get_tile_const(const Map *map, int x, int y) {
 
     if(map == NULL || map->tiles == NULL) {return NULL;}
 
@@ -98,8 +115,8 @@ void map_generate_random(Map *map){
     }
 }
 
-bool map_is_walkable(Map *map, int x, int y) {
-    Tile *tile = map_get_tile(map, x, y);
+bool map_is_walkable(const Map *map, int x, int y) {
+    const Tile *tile = map_get_tile_const(map, x, y);
 
     if (tile == NULL) {
         return false;
