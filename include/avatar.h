@@ -1,8 +1,9 @@
-#ifndef PLAYER_H
-#define PLAYER_H
+#ifndef AVATAR_H
+#define AVATAR_H
 
 #include <world.h>
 #include <stdbool.h>
+#include "interactable.h"
 
 typedef enum {
     DIRECTION_UP,
@@ -18,7 +19,7 @@ typedef struct Avatar {
 } Avatar;
 
 
-bool avatar_try_move(Avatar *avatar, const Map *map, int dx, int dy);
+bool avatar_try_move(Avatar *avatar, const Map *map, const WorldObjects *objects, int dx, int dy);
 
 void avatar_get_front_tile(const Avatar *avatar, int *target_x, int *target_y);
 

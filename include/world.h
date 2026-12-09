@@ -1,12 +1,22 @@
 #ifndef WORLD_H
 #define WORLD_H
+#define MAX_MAP_CREATURES 16
 
 #include "tile.h"
 #include <stdbool.h>
 
 typedef struct {
+    int x;
+    int y;
+    int sprite_id;
+    bool active;
+}MapCreature;
+
+typedef struct {
     int width;
     int height;
+    MapCreature creatures[MAX_MAP_CREATURES];
+    int creature_count;
     Tile *tiles;
 } Map;
 
