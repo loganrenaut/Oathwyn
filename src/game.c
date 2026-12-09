@@ -17,6 +17,7 @@ void game_init(Game *game, int x, int y ) {
     game->movement_interval = 0.09;
     game->movement_timer = 0.0;
     game->inventory_open = false;
+    game->encounter_pending = false;
 
 }
 

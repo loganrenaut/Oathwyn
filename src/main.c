@@ -2,6 +2,8 @@
 #include <stdbool.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
+#include <time.h>
 
 #include "input_sdl.h"
 #include "input.h"
@@ -10,7 +12,6 @@
 #include "world.h"
 #include "pokemon.h"
 #include "demo.h"
-#include <time.h>
 
 static Uint32 terrain_color(SDL_Surface *surface, TerrainType type) {
     switch (type) {
@@ -63,7 +64,6 @@ int main(void)
     WorldObjects objects = {0};
     Game game;
     Player rpg_player = {0};
-    srand((unsigned int)time(NULL));
 
     strcpy(rpg_player.name, "Player");
     rpg_player.money = 1000;

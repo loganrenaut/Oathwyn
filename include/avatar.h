@@ -1,5 +1,5 @@
-#ifndef PLAYER_H
-#define PLAYER_H
+#ifndef AVATAR_H
+#define AVATAR_H
 
 #include <world.h>
 #include <stdbool.h>
