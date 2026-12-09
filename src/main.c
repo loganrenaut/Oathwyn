@@ -50,7 +50,7 @@ static Uint32 terrain_color(SDL_Surface *surface, TerrainType type) {
 int main(void) 
 {
 
-    const int TILE_SIZE = 16;
+    const int TILE_SIZE = 9;
     int section_size = TILE_SIZE / 3;
 
     if(!SDL_Init(SDL_INIT_VIDEO)) {
@@ -64,6 +64,13 @@ int main(void)
     WorldObjects objects = {0};
     Game game;
     Player rpg_player = {0};
+
+    Battle battle = {0};
+    bool battle_active = false;
+
+    bool attack_pending = false;
+    bool flee_pending = false;
+
 
     strcpy(rpg_player.name, "Player");
     rpg_player.money = 1000;
@@ -152,6 +159,22 @@ int main(void)
             if (event.type == SDL_EVENT_QUIT) {
                 running = false;
             }
+
+            if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat && battle_active) {
+                switch (event.key.scancode)
+                {
+                case SDL_SCANCODE_1:
+                    attack_pending = true;
+                    break;
+                
+                case SDL_SCANCODE_2:
+                    flee_pending = true;
+                    break;
+
+                default:
+                    break;
+                }
+            }
             input_sdl_process_event(&input_state, &event);
         }
 
@@ -174,7 +197,76 @@ int main(void)
         while (accumulator >= FIXED_DELTA_TIME) {
 
             GameInput game_input = input_consume(&input_state);
-            game_update(&game, &game_input, &world, &objects, FIXED_DELTA_TIME);
+
+            if (battle_active) {
+                Action action = {0};
+                bool action_ready = false;
+
+                if (attack_pending) {
+                    action.kind = ACTION_ATTAQUE;
+                    action.index = 0;
+                    action.target_index = 0;
+                    action_ready = true;
+                }
+                else if (flee_pending) {
+                    action.kind = ACTION_FUITE;
+                    action.index = 0;
+                    action.target_index = 0;
+                    action_ready = true;
+                }
+
+                attack_pending = false;
+                flee_pending = false;
+
+                if (action_ready) {
+                    battle_turn(&battle, action);
+
+                    if(battle.result != COMBAT_EN_COURS) {
+                        printf("\nBattle finished\n");
+
+                        switch(battle.result) {
+                            case COMBAT_VICTOIRE:
+                            printf("Victory!\n");
+                            break;
+
+                            case COMBAT_DEFAITE:
+                            printf("Defeat!\n");
+                            center_heal(&rpg_player);
+                            break;
+
+                            case COMBAT_FUITE:
+                            printf("You escaped!\n");
+                            break;
+
+                            case COMBAT_CAPTURE:
+                            printf("Creature captured!\n");
+                            break;
+
+                            default:
+                            break;
+                        }
+                        battle_active = false;
+                    }
+                }
+            }
+            else {
+                game_update(&game, &game_input, &world, &objects, FIXED_DELTA_TIME);
+                if(game.encounter_pending) {
+                    Creature wild = zone_random_encounter(&ZONE);
+
+                    battle_start_wild(&battle, & rpg_player, wild);
+                    battle_active = true;
+
+                    game.encounter_pending = false;
+
+                    printf("\n================================\n");
+                    printf("A wild %s appeared! Level %d\n",
+                        wild.nickname, wild.level);
+                    printf("1 - Attack\n");
+                    printf("2 - Flee\n");
+                    printf("================================\n");
+                }
+            }
             accumulator -= FIXED_DELTA_TIME;
         }
 
