@@ -5,8 +5,11 @@
 
 #include "input_sdl.h"
 #include "input.h"
+#include "interactable.h"
 #include "game.h"
 #include "world.h"
+#include "pokemon.h"
+#include "demo.h"
 #include <time.h>
 
 static Uint32 terrain_color(SDL_Surface *surface, TerrainType type) {
@@ -57,10 +60,29 @@ int main(void)
     srand((unsigned int)time(NULL));
 
     Map world = {0};
+    WorldObjects objects = {0};
     Game game;
+    Player rpg_player = {0};
+    srand((unsigned int)time(NULL));
+
+    strcpy(rpg_player.name, "Player");
+    rpg_player.money = 1000;
+
+    Creature starter = creature_create(&SPECIES[0],5);
+
+    if(player_add_creature(&rpg_player, starter) == 0) {
+        SDL_Log("Failed to add starter creature");
+        return EXIT_FAILURE;
+    }
+
+    bag_add(&rpg_player, &ITEMS[0], 3);
+    bag_add(&rpg_player, &ITEMS[4], 5);
+
+    player_print(stdout, &rpg_player);
     
     if(!map_init(&world, 70, 70)) {
         SDL_Log("Failed to initialize world map");
+        world_objects_destroy(&objects);
         SDL_Quit();
         return EXIT_FAILURE;
     }
@@ -68,7 +90,27 @@ int main(void)
     map_generate_random(&world);
     Tile *spawn = map_get_tile(&world, 0, 0);
     spawn->walkable = true;
+
+    Tile *chest_tile = map_get_tile(&world, 0, 1);
+    chest_tile->walkable = true;
+
+    if(!world_objects_init(&objects, &world)) {
+        SDL_Log("Failed to initialize interactable grid");
+        map_destroy(&world);
+        SDL_Quit();
+        return EXIT_FAILURE;
+    }
+
+    if (!world_object_place(&objects, 0, 1, WORLD_OBJECT_CHEST)) {
+        SDL_Log("Failed to place chest");
+        world_objects_destroy(&objects);
+        map_destroy(&world);
+        SDL_Quit();
+        return EXIT_FAILURE;
+    }
+
     game_init(&game, 0, 0);
+    
 
     SDL_Window *window = SDL_CreateWindow(
         "Oathwyn Project",
@@ -79,6 +121,7 @@ int main(void)
 
     if (window == NULL) {
         SDL_Log("Oathwyn: Window creation failed: %s", SDL_GetError());
+        world_objects_destroy(&objects);
         map_destroy(&world);
         SDL_Quit();
         return EXIT_FAILURE;
@@ -89,6 +132,7 @@ int main(void)
 
     if (screen == NULL) {
         SDL_Log("Error getting window surface: %s", SDL_GetError());
+        world_objects_destroy(&objects);
         SDL_DestroyWindow(window);
         map_destroy(&world);
         SDL_Quit();
@@ -130,7 +174,7 @@ int main(void)
         while (accumulator >= FIXED_DELTA_TIME) {
 
             GameInput game_input = input_consume(&input_state);
-            game_update(&game, &game_input, &world, FIXED_DELTA_TIME);
+            game_update(&game, &game_input, &world, &objects, FIXED_DELTA_TIME);
             accumulator -= FIXED_DELTA_TIME;
         }
 
@@ -155,6 +199,19 @@ int main(void)
             SDL_FillSurfaceRect(screen, &tile_rect, color);
         }
     }
+
+    SDL_Rect chest_rect = {
+        0 * TILE_SIZE,
+        1 * TILE_SIZE,
+        TILE_SIZE,
+        TILE_SIZE
+    };
+
+    Uint32 chest_color = SDL_MapSurfaceRGBA(
+        screen, 220, 160, 40, 255
+    );
+
+    SDL_FillSurfaceRect(screen, &chest_rect, chest_color);
 
     SDL_Rect avatar_rect = {
         game.avatar.x * TILE_SIZE,
@@ -209,6 +266,7 @@ int main(void)
         SDL_Delay(16);
     }
 
+    world_objects_destroy(&objects);
     map_destroy(&world);
     SDL_DestroyWindow(window);
     SDL_Quit();

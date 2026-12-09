@@ -21,7 +21,17 @@ GAME_SOURCES = $(SRC)main.c \
                $(SRC)game.c \
                $(SRC)collision.c \
 			   $(SRC)avatar.c \
-			   $(SRC)interactable.c
+			   $(SRC)interactable.c \
+			   $(SRC)combat.c \
+			   $(SRC)creature.c \
+			   $(SRC)data.c \
+			   $(SRC)gym.c \
+			   $(SRC)items.c \
+			   $(SRC)player.c \
+			   $(SRC)save.c \
+			   $(SRC)types.c \
+			   $(SRC)zone.c 
+			   
 
 GAME_OBJECTS = $(GAME_SOURCES:$(SRC)%.c=$(BUILD_DIR)/%.o)
 
@@ -72,7 +82,8 @@ $(BUILD_DIR)/test_collision: $(BUILD_DIR)/test_collision.o \
 $(BUILD_DIR)/test_avatar: $(BUILD_DIR)/test_avatar.o \
                              $(BUILD_DIR)/avatar.o \
 							 $(BUILD_DIR)/collision.o \
-                             $(BUILD_DIR)/world.o
+                             $(BUILD_DIR)/world.o \
+							 $(BUILD_DIR)/interactable.o
 	$(CC) $^ -o $@
 
 $(BUILD_DIR)/test_interactable: $(BUILD_DIR)/test_interactable.o \
