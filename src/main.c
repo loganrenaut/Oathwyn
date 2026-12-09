@@ -11,52 +11,12 @@
 #include "game.h"
 #include "world.h"
 #include "pokemon.h"
+#include "graphics.h"
 #include "demo.h"
 
-static Uint32 terrain_color(SDL_Surface *surface, TerrainType type) {
-    switch (type) {
-        case TERRAIN_GROUND:
-            return SDL_MapSurfaceRGBA(surface, 194, 178, 128, 255);
-
-        case TERRAIN_GRASS:
-            return SDL_MapSurfaceRGBA(surface, 70, 150, 70, 255);
-
-        case TERRAIN_WALL:
-            return SDL_MapSurfaceRGBA(surface, 100, 100, 100, 255);
-
-        case TERRAIN_WATER:
-            return SDL_MapSurfaceRGBA(surface, 50, 100, 200, 255);
-
-        case TERRAIN_ICE:
-            return SDL_MapSurfaceRGBA(surface, 180, 220, 240, 255);
-
-        case TERRAIN_TREE:
-            return SDL_MapSurfaceRGBA(surface, 30, 90, 40, 255);
-
-        case TERRAIN_CLIFF:
-            return SDL_MapSurfaceRGBA(surface, 120, 80, 50, 255);
-
-        case TERRAIN_LAVA:
-            return SDL_MapSurfaceRGBA(surface, 230, 70, 20, 255);
-
-        case TERRAIN_FIRE:
-            return SDL_MapSurfaceRGBA(surface, 255, 140, 0, 255);
-
-        default:
-            return SDL_MapSurfaceRGBA(surface, 0, 0, 0, 255);
-    }
-}
 
 int main(void) 
 {
-
-    const int TILE_SIZE = 9;
-    int section_size = TILE_SIZE / 3;
-
-    if(!SDL_Init(SDL_INIT_VIDEO)) {
-        SDL_Log("Oathwyn: SDL initialization failed: %s", SDL_GetError());
-        return EXIT_FAILURE;
-    }
 
     srand((unsigned int)time(NULL));
 
@@ -90,12 +50,17 @@ int main(void)
     if(!map_init(&world, 70, 70)) {
         SDL_Log("Failed to initialize world map");
         world_objects_destroy(&objects);
-        SDL_Quit();
         return EXIT_FAILURE;
     }
 
     map_generate_random(&world);
     Tile *spawn = map_get_tile(&world, 0, 0);
+
+    if (spawn == NULL) {
+        map_destroy(&world);
+        return EXIT_FAILURE;
+    }
+
     spawn->walkable = true;
 
     Tile *chest_tile = map_get_tile(&world, 0, 1);
@@ -104,7 +69,6 @@ int main(void)
     if(!world_objects_init(&objects, &world)) {
         SDL_Log("Failed to initialize interactable grid");
         map_destroy(&world);
-        SDL_Quit();
         return EXIT_FAILURE;
     }
 
@@ -112,39 +76,21 @@ int main(void)
         SDL_Log("Failed to place chest");
         world_objects_destroy(&objects);
         map_destroy(&world);
-        SDL_Quit();
         return EXIT_FAILURE;
     }
 
     game_init(&game, 0, 0);
-    
 
-    SDL_Window *window = SDL_CreateWindow(
-        "Oathwyn Project",
-        1200,
-        800,
-        0
-    );
+    Graphics gfx = {0};
 
-    if (window == NULL) {
-        SDL_Log("Oathwyn: Window creation failed: %s", SDL_GetError());
-        world_objects_destroy(&objects);
-        map_destroy(&world);
-        SDL_Quit();
-        return EXIT_FAILURE;
-    }
+    if (!graphics_init(&gfx, "Oathwyn", 1200, 800)) {
+    fprintf(stderr, "Failed to initialize graphics.\n");
 
+    world_objects_destroy(&objects);
+    map_destroy(&world);
 
-    SDL_Surface *screen = SDL_GetWindowSurface(window);
-
-    if (screen == NULL) {
-        SDL_Log("Error getting window surface: %s", SDL_GetError());
-        world_objects_destroy(&objects);
-        SDL_DestroyWindow(window);
-        map_destroy(&world);
-        SDL_Quit();
-        return EXIT_FAILURE;
-    }
+    return EXIT_FAILURE;
+}
 
     bool running = true;
     SDL_Event event;
@@ -270,98 +216,23 @@ int main(void)
             accumulator -= FIXED_DELTA_TIME;
         }
 
-        for (int y = 0; y < world.height; y++) {
-        for (int x = 0; x < world.width; x++) {
+        graphics_clear(&gfx, 0, 0, 0);
 
-            Tile *tile = map_get_tile(&world, x, y);
+        graphics_draw_map(
+            &gfx,
+            &world,
+            game.avatar.x,
+            game.avatar.y
+        );
 
-            if (tile == NULL) {
-                continue;
-            }
-
-            SDL_Rect tile_rect = {
-                x * TILE_SIZE,
-                y * TILE_SIZE,
-                TILE_SIZE,
-                TILE_SIZE
-            };
-
-            Uint32 color = terrain_color(screen, tile->type);
-
-            SDL_FillSurfaceRect(screen, &tile_rect, color);
-        }
-    }
-
-    SDL_Rect chest_rect = {
-        0 * TILE_SIZE,
-        1 * TILE_SIZE,
-        TILE_SIZE,
-        TILE_SIZE
-    };
-
-    Uint32 chest_color = SDL_MapSurfaceRGBA(
-        screen, 220, 160, 40, 255
-    );
-
-    SDL_FillSurfaceRect(screen, &chest_rect, chest_color);
-
-    SDL_Rect avatar_rect = {
-        game.avatar.x * TILE_SIZE,
-        game.avatar.y * TILE_SIZE,
-        TILE_SIZE,
-        TILE_SIZE
-    };
-
-    Uint32 avatar_color = SDL_MapSurfaceRGBA(
-        screen, 220, 40, 40, 255
-    );
-
-    SDL_FillSurfaceRect(screen, &avatar_rect, avatar_color);
-
-    SDL_Rect indicator = {
-        game.avatar.x * TILE_SIZE,
-        game.avatar.y * TILE_SIZE,
-        section_size,
-        section_size
-    };
-
-    switch (game.avatar.facing) 
-    {
-    case DIRECTION_UP:
-        indicator.x += section_size;
-        break;
-
-    case DIRECTION_DOWN:
-        indicator.x += section_size;
-        indicator.y += TILE_SIZE - section_size;
-        break;
-
-    case DIRECTION_LEFT:
-        indicator.y += section_size;
-        break;
-
-    case DIRECTION_RIGHT:
-        indicator.x += TILE_SIZE - section_size;
-        indicator.y += section_size;
-        break;
-    }
-
-    Uint32 purple = SDL_MapSurfaceRGB(screen, 147, 51, 234);
-
-    SDL_FillSurfaceRect(screen, &indicator, purple);
-
-    
-    if (!SDL_UpdateWindowSurface(window)) {
-        SDL_Log("Error updating window surface: %s", SDL_GetError());
-    }
+        graphics_present(&gfx);
 
         SDL_Delay(16);
     }
 
     world_objects_destroy(&objects);
     map_destroy(&world);
-    SDL_DestroyWindow(window);
-    SDL_Quit();
+    graphics_destroy(&gfx);
 
     return EXIT_SUCCESS;
 }

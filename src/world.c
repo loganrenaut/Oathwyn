@@ -25,6 +25,7 @@ bool map_init(Map *map, int width, int height) {
     map->width = 0;
     map->height = 0;
     map->tiles = NULL;
+    map->creature_count = 0;
 
     if (width <= 0 || height <= 0) return false;
 
