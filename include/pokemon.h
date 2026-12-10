@@ -1,279 +1,277 @@
-/* pokemon.h : architecture complète du back end du jeu (aucune interface graphique).
-   Ce fichier ne contient QUE les types et les prototypes : à toi (et à ton groupe)
-   d'écrire les .c qui vont avec. Chaque fonction a une ligne "à faire" qui dit
-   exactement ce qu'elle doit faire.                                                */
+/* pokemon.h : fichier commun à tout le projet.
+   Il contient les constantes, les types (enum, struct) et les prototypes
+   de toutes les fonctions. Chaque fichier .c l'inclut.
+   Le #ifndef / #define / #endif évite qu'il soit lu deux fois. */
 #ifndef POKEMON_H
 #define POKEMON_H
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include <stdio.h>  /* printf, FILE, fopen... */
+#include <stdlib.h>  /* rand, srand, exit */
+#include <string.h>  /* memset, strcpy, strcmp */
 
-/* ---------------------------------------------------------------- constantes */
-#define MAX_NAME        30
-#define MAX_MOVES        4     /* une créature connaît 4 capacités au plus        */
-#define MAX_LEARNSET     8
-#define MAX_TEAM         6
-#define PC_SIZE         60     /* boîte de stockage                                */
-#define MAX_BADGES       8
-#define MAX_LEVEL      100
-#define NB_TYPES         4     /* extensible : FEU, EAU, PLANTE, OMBRE...          */
-#define NB_STACKS       10
+/* Constantes : tailles maximales des tableaux (pas de malloc, tout est de taille fixe) */
+#define MAX_NAME        30  /* longueur max d'un nom */
+#define MAX_MOVES        4  /* 4 attaques max par Pokémon */
+#define MAX_LEARNSET     8  /* attaques apprenables max par espèce */
+#define MAX_TEAM         6  /* 6 Pokémon dans l'équipe */
+#define PC_SIZE         60  /* places de stockage (PC) */
+#define MAX_BADGES       8  /* 8 badges */
+#define MAX_LEVEL      100  /* niveau maximum */
+#define NB_TYPES         7  /* 7 types */
+#define NB_STACKS       10  /* emplacements dans le sac */
 
-/* -------------------------------------------------------------------- types  */
-typedef enum { FEU, EAU, PLANTE, OMBRE } Type;
+/* Les 7 types. Un enum est une liste de noms qui valent 0, 1, 2...
+   (FEU = 0, EAU = 1...). Ces nombres servent d'indices dans le tableau des types. */
+typedef enum { FEU, EAU, PLANTE, OMBRE, ELECTRIK, SOL, VOL } Type;
 
-/* à faire : nom lisible du type ("Feu"...)                                       */
-const char *type_name(Type t);
-/* à faire : multiplicateur 0, 0.5, 1 ou 2 lu dans le tableau des forces/faiblesses */
-double type_multiplier(Type attacker, Type defender);
+const char *type_name(Type t);  /* texte du type, pour l'affichage (types.c) */
 
-/* ------------------------------------------------------------------- statuts */
+double type_multiplier(Type attacker, Type defender);  /* efficacité : 0, 0.5, 1 ou 2 (types.c) */
+
+/* Statuts : un seul à la fois par Pokémon */
 typedef enum { STATUT_AUCUN, STATUT_BRULE, STATUT_POISON, STATUT_PARALYSIE,
                STATUT_SOMMEIL, STATUT_GEL } Status;
 
-/* ------------------------------------------------------------------ capacités*/
+/* Catégorie d'une attaque : physique, spéciale, ou statut (pas de dégâts) */
 typedef enum { CAT_PHYSIQUE, CAT_SPECIALE, CAT_STATUT } MoveCategory;
 
+/* Move : une attaque en général. Partagée par tous les Pokémon, elle ne change jamais. */
 typedef struct {
-    const char  *name;
-    Type         type;
-    MoveCategory category;
-    int          power;        /* 0 pour une capacité de statut                    */
-    int          accuracy;     /* 1 à 100                                           */
-    int          pp_max;       /* nombre d'utilisations                             */
-    Status       inflicts;     /* statut infligé, STATUT_AUCUN sinon                */
-    int          inflicts_chance; /* pourcentage                                    */
-    int          priority;     /* -1, 0, +1... pour l'ordre du tour                 */
+    const char  *name;  /* nom affiché */
+    Type         type;  /* type de l'attaque */
+    MoveCategory category;  /* physique / spéciale / statut */
+    int          power;  /* puissance (0 pour une attaque de statut) */
+    int          accuracy;  /* précision, de 1 à 100 */
+    int          pp_max;  /* nombre d'utilisations au départ */
+    Status       inflicts;  /* statut infligé (STATUT_AUCUN sinon) */
+    int          inflicts_chance;  /* chance d'infliger le statut, en % */
+    int          priority;  /* 0 normal, 1 joue avant les autres (ordre du tour) */
 } Move;
 
+/* MoveSlot : une attaque chez UN Pokémon précis.
+   On sépare Move et MoveSlot car deux Pokémon avec la même attaque n'ont pas les mêmes PP restants. */
 typedef struct {
-    const Move *move;
-    int         pp;            /* PP restants                                       */
+    const Move *move;  /* pointeur vers l'attaque (on ne la copie pas) */
+    int         pp;  /* PP restants chez ce Pokémon */
 } MoveSlot;
 
-/* ------------------------------------------------------------------- espèces */
+/* Déclaration anticipée : Species contient un pointeur vers une autre Species
+   (son évolution). On annonce donc le nom avant de définir la structure. */
 typedef struct Species Species;
 
+/* LearnEntry : une attaque apprise à un niveau donné */
 typedef struct {
-    int         level;
-    const Move *move;
+    int         level;  /* niveau d'apprentissage */
+    const Move *move;  /* attaque apprise */
 } LearnEntry;
 
+/* Species : la fiche d'une espèce. Identique pour tous les Pokémon de cette espèce,
+   elle ne change jamais pendant la partie. */
 struct Species {
-    int          id;
-    const char  *name;
-    Type         type;
+    int          id;  /* numéro unique de l'espèce (1 à 23) */
+    const char  *name;  /* nom de l'espèce */
+    Type         type;  /* type du Pokémon */
+    /* Stats de base : plus elles sont hautes, plus l'espèce est forte */
     int          base_hp, base_attack, base_defense, base_sp_attack,
                  base_sp_defense, base_speed;
-    int          catch_rate;   /* 1 à 255 : plus c'est haut, plus c'est facile      */
-    int          xp_yield;     /* xp donnée quand on la bat                         */
-    LearnEntry   learnset[MAX_LEARNSET];
-    int          nb_learn;
-    int          evolve_level; /* 0 = n'évolue pas                                  */
-    const Species *evolve_into;
+    int          catch_rate;  /* 1 à 255 : plus c'est haut, plus la capture est facile */
+    int          xp_yield;  /* XP donnée quand on bat cette espèce */
+    LearnEntry   learnset[MAX_LEARNSET];  /* attaques que l'espèce apprend, avec le niveau */
+    int          nb_learn;  /* combien d'attaques dans la liste */
+    int          evolve_level;  /* niveau d'évolution (0 = n'évolue pas) */
+    const Species *evolve_into;  /* espèce suivante (NULL s'il n'y en a pas) */
 };
 
-/* ----------------------------------------------------------------- créatures */
+/* Creature : UN Pokémon précis (celui du joueur ou un sauvage).
+   Elle change pendant la partie (niveau, PV, XP) et pointe vers sa fiche d'espèce. */
 typedef struct {
-    const Species *species;
-    char     nickname[MAX_NAME];
-    int      level;
-    int      xp;
-    int      hp, hp_max, attack, defense, sp_attack, sp_defense, speed;
-    MoveSlot moves[MAX_MOVES];
-    int      nb_moves;
-    Status   status;
-    int      status_turns;     /* tours restants (sommeil)                          */
+    const Species *species;  /* lien vers sa fiche d'espèce */
+    char     nickname[MAX_NAME];  /* surnom (par défaut, le nom de l'espèce) */
+    int      level;  /* niveau */
+    int      xp;  /* XP accumulée vers le niveau suivant */
+    int      hp, hp_max, attack, defense, sp_attack, sp_defense, speed;  /* PV actuels, PV max, et les autres stats calculées */
+    MoveSlot moves[MAX_MOVES];  /* ses attaques et leurs PP */
+    int      nb_moves;  /* combien d'attaques il connaît */
+    Status   status;  /* statut actuel */
+    int      status_turns;  /* non utilisé dans cette version */
 } Creature;
 
-/* à faire : crée une créature de l'espèce donnée au niveau donné, calcule les
-   stats à partir des stats de base et du niveau, apprend les capacités du learnset
-   jusqu'à ce niveau (les 4 dernières), PV au maximum.                              */
-Creature creature_create(const Species *s, int level);
-/* à faire : recalcule hp_max, attack... après un changement de niveau              */
-void creature_recompute_stats(Creature *c);
-/* à faire : 1 si hp == 0                                                          */
-int  creature_is_fainted(const Creature *c);
-/* à faire : rend des PV sans dépasser hp_max, renvoie les PV réellement rendus     */
-int  creature_heal(Creature *c, int amount);
-/* à faire : soigne tout (PV, PP, statut) : utilisé au centre Pokémon               */
-void creature_full_restore(Creature *c);
-/* à faire : xp nécessaire pour passer du niveau n au niveau n+1                    */
-int  xp_for_next_level(int level);
-/* à faire : ajoute de l'xp, monte de niveau tant que c'est possible, propose les
-   nouvelles capacités du learnset, déclenche l'évolution si le niveau est atteint.
-   Renvoie le nombre de niveaux gagnés.                                              */
-int  creature_gain_xp(Creature *c, int amount);
-/* à faire : transforme la créature en son évolution (nouvelle espèce, stats
-   recalculées, nom conservé si c'est un surnom)                                    */
-void creature_evolve(Creature *c);
-/* à faire : remplace la capacité à l'index donné, ou l'ajoute s'il reste de la place */
-int  creature_learn_move(Creature *c, const Move *m, int replace_index);
+/* --- creature.c : fonctions sur UN Pokémon --- */
+Creature creature_create(const Species *s, int level);  /* fabrique un Pokémon */
 
-/* ------------------------------------------------------------------ combat   */
+void creature_recompute_stats(Creature *c);  /* recalcule les stats selon le niveau */
+
+int  creature_is_fainted(const Creature *c);  /* 1 si K.O. */
+
+int  creature_heal(Creature *c, int amount);  /* rend des PV (sans dépasser le max) */
+
+void creature_full_restore(Creature *c);  /* soin complet : PV, statut, PP */
+
+int  xp_for_next_level(int level);  /* XP nécessaire pour monter de niveau */
+
+int  creature_gain_xp(Creature *c, int amount);  /* ajoute de l'XP, monte de niveau, évolue */
+
+void creature_evolve(Creature *c);  /* change l'espèce */
+
+int  creature_learn_move(Creature *c, const Move *m, int replace_index);  /* apprend une attaque */
+
+/* Les actions possibles pendant un combat */
 typedef enum { ACTION_ATTAQUE, ACTION_OBJET, ACTION_CHANGER, ACTION_FUITE,
                ACTION_CAPTURE } ActionKind;
 
+/* Action : ce que le joueur (ou l'ennemi) décide de faire ce tour */
 typedef struct {
-    ActionKind kind;
-    int        index;          /* capacité, objet ou membre de l'équipe visé        */
-    int        target_index;   /* créature ciblée (potion sur l'équipe...)          */
+    ActionKind kind;  /* type d'action */
+    int        index;  /* n° de l'attaque, de l'objet ou du Pokémon visé */
+    int        target_index;  /* Pokémon ciblé (pour un objet) */
 } Action;
 
+/* Les états possibles d'un combat */
 typedef enum { COMBAT_EN_COURS, COMBAT_VICTOIRE, COMBAT_DEFAITE, COMBAT_FUITE,
                COMBAT_CAPTURE } BattleResult;
 
-/* à faire : dégâts = ((2*niveau/5 + 2) * puissance * att/def / 50 + 2)
-   * multiplicateur de type * bonus de même type (1.5) * critique (1.5, 1 chance
-   sur 16) * aléa (0.85 à 1.00). Minimum 1. Renvoie 0 pour une capacité de statut.   */
+/* --- combat.c : le combat --- */
 int  damage_compute(const Creature *attacker, const Creature *defender, const Move *m,
                     int *is_critical);
-/* à faire : tire au sort si la capacité touche (précision) */
-int  move_hits(const Move *m);
-/* à faire : applique une capacité complète : PP, précision, dégâts, statut,
-   messages. Renvoie les dégâts infligés.                                            */
-int  move_use(Creature *attacker, Creature *defender, int move_index);
-/* à faire : effets de début ou de fin de tour : brûlure, poison, sommeil, gel, paralysie */
-void status_tick(Creature *c);
-/* à faire : qui joue en premier ? priorité de la capacité, puis vitesse, puis hasard */
-int  turn_order_first(const Creature *a, const Creature *b, int move_a, int move_b);
 
+int  move_hits(const Move *m);  /* 1 si l'attaque touche (précision) */
+
+int  move_use(Creature *attacker, Creature *defender, int move_index);  /* attaque complète */
+
+void status_tick(Creature *c);  /* effets de fin de tour (brûlure, poison) */
+
+int  turn_order_first(const Creature *a, const Creature *b, int move_a, int move_b);  /* 1 si a joue en premier */
+
+/* Déclarations anticipées : Battle a besoin de Player et Trainer, définis plus bas */
 typedef struct Player Player;
 typedef struct Trainer Trainer;
 
+/* Battle : l'état d'un combat en cours */
 typedef struct {
-    Player  *player;
-    Creature *player_active;   /* pointe dans l'équipe du joueur                     */
-    Creature *enemy_active;    /* sauvage ou pointe dans l'équipe du dresseur        */
-    Trainer *trainer;          /* NULL si combat sauvage                             */
-    Creature wild;             /* créature sauvage éventuelle                        */
-    int      turn;
-    BattleResult result;
+    Player  *player;  /* le joueur */
+    Creature *player_active;  /* pointe dans l'équipe du joueur (pas une copie) */
+    Creature *enemy_active;  /* pointe sur le sauvage ou sur un Pokémon du dresseur */
+    Trainer *trainer;  /* NULL si combat sauvage */
+    Creature wild;  /* le Pokémon sauvage est stocké ici */
+    int      turn;  /* numéro du tour */
+    BattleResult result;  /* état du combat (en cours, victoire...) */
 } Battle;
 
-/* à faire : prépare un combat sauvage ou contre un dresseur */
-void battle_start_wild(Battle *b, Player *p, Creature wild);
-void battle_start_trainer(Battle *b, Player *p, Trainer *t);
-/* à faire : joue UN tour complet (action du joueur, action de l'ennemi, statuts,
-   KO, xp, changement forcé) et met à jour b->result                                */
-void battle_turn(Battle *b, Action player_action);
-/* à faire : choisit l'action de l'ennemi (capacité qui fait le plus de dégâts, ou
-   aléatoire). Renvoie une Action.                                                   */
-Action ai_choose_action(const Battle *b);
-/* à faire : la fuite réussit selon les vitesses (interdite contre un dresseur)      */
-int  battle_try_flee(const Battle *b);
+void battle_start_wild(Battle *b, Player *p, Creature wild);  /* démarre un combat sauvage */
+void battle_start_trainer(Battle *b, Player *p, Trainer *t);  /* démarre un combat contre un dresseur */
 
-/* ------------------------------------------------------------------ objets   */
+void battle_turn(Battle *b, Action player_action);  /* joue un tour complet */
+
+Action ai_choose_action(const Battle *b);  /* choix de l'ennemi */
+
+int  battle_try_flee(const Battle *b);  /* 1 si la fuite réussit */
+
+/* --- Objets ---
+   Types d'objets */
 typedef enum { OBJ_POTION, OBJ_SUPER_POTION, OBJ_ANTIDOTE, OBJ_REVIVRE,
                OBJ_BALL, OBJ_SUPER_BALL } ItemKind;
 
+/* Item : un objet en général (partagé, ne change pas) */
 typedef struct {
     const char *name;
-    ItemKind    kind;
-    int         power;         /* PV rendus, ou multiplicateur de capture           */
-    int         price;
+    ItemKind    kind;  /* sa catégorie */
+    int         power;  /* PV rendus (potion), % de PV (Rappel), multiplicateur sur 10 (ball) */
+    int         price;  /* prix en $ */
 } Item;
 
+/* Stack : un objet du sac avec sa quantité */
 typedef struct {
-    const Item *item;
-    int         quantity;
+    const Item *item;  /* l'objet */
+    int         quantity;  /* combien on en a */
 } Stack;
 
-/* à faire : utilise une potion ou un objet de soin sur une créature. Refuse si la
-   quantité vaut 0 ou si l'objet ne sert à rien. Renvoie 1 si utilisé.              */
-int  item_use_on_creature(Stack *s, Creature *target);
-/* à faire : probabilité de capture selon les PV restants, le taux de capture de
-   l'espèce, la ball et le statut. Renvoie 1 si la créature est capturée.            */
-int  capture_attempt(const Creature *wild, const Item *ball);
+int  item_use_on_creature(Stack *s, Creature *target);  /* utilise un objet sur un Pokémon (items.c) */
 
-/* ------------------------------------------------------------------- joueur  */
+int  capture_attempt(const Creature *wild, const Item *ball);  /* tente une capture (items.c) */
+
+/* Player : le joueur */
 struct Player {
-    char      name[MAX_NAME];
-    Creature  team[MAX_TEAM];
-    int       nb_team;
-    Creature  pc[PC_SIZE];     /* stockage quand l'équipe est pleine                 */
+    char      name[MAX_NAME];  /* nom du joueur */
+    Creature  team[MAX_TEAM];  /* équipe (6 Pokémon max) */
+    int       nb_team;  /* combien dans l'équipe */
+    Creature  pc[PC_SIZE];  /* stockage quand l'équipe est pleine */
     int       nb_pc;
-    Stack     bag[NB_STACKS];
+    Stack     bag[NB_STACKS];  /* le sac */
     int       nb_stacks;
-    int       money;
-    const char *badges[MAX_BADGES];
+    int       money;  /* argent */
+    const char *badges[MAX_BADGES];  /* badges gagnés */
     int       nb_badges;
-    int       pokedex_seen[256];   /* indexé par Species.id                          */
-    int       pokedex_caught[256];
+    int       pokedex_seen[256];  /* espèces vues (indexé par l'id de l'espèce) */
+    int       pokedex_caught[256];  /* espèces capturées */
 };
 
-/* à faire : ajoute une créature à l'équipe, sinon au PC. Renvoie 1 si équipe, 2 si PC,
-   0 si tout est plein. Marque l'espèce comme capturée dans le Pokédex.              */
-int  player_add_creature(Player *p, Creature c);
-/* à faire : premier membre de l'équipe non KO, NULL si toute l'équipe est KO        */
-Creature *player_first_available(Player *p);
-/* à faire : échange deux membres de l'équipe                                         */
-void player_swap(Player *p, int i, int j);
-/* à faire : ajoute n objets au sac (crée la pile si besoin)                          */
-int  bag_add(Player *p, const Item *it, int n);
-/* à faire : retire n objets, renvoie 0 s'il n'y en a pas assez                       */
-int  bag_remove(Player *p, const Item *it, int n);
-/* à faire : achat et vente dans une boutique                                         */
-int  shop_buy(Player *p, const Item *it, int n);
-int  shop_sell(Player *p, const Item *it, int n);
-/* à faire : centre Pokémon, soigne toute l'équipe                                    */
-void center_heal(Player *p);
-/* à faire : affiche équipe, sac, argent, badges, Pokédex                              */
-void player_print(FILE *out, const Player *p);
+/* --- player.c : joueur, sac, boutique --- */
+int  player_add_creature(Player *p, Creature c);  /* ajoute un Pokémon à l'équipe ou au PC */
 
-/* ----------------------------------------------------------------- dresseurs */
+Creature *player_first_available(Player *p);  /* premier Pokémon pas K.O. (ou NULL) */
+
+void player_swap(Player *p, int i, int j);  /* échange deux Pokémon de l'équipe */
+
+int  bag_add(Player *p, const Item *it, int n);  /* ajoute des objets au sac */
+
+int  bag_remove(Player *p, const Item *it, int n);  /* retire des objets du sac */
+
+int  shop_buy(Player *p, const Item *it, int n);  /* achète */
+int  shop_sell(Player *p, const Item *it, int n);  /* vend */
+
+void center_heal(Player *p);  /* soigne toute l'équipe */
+
+void player_print(FILE *out, const Player *p);  /* affiche l'état du joueur */
+
+/* Trainer : un dresseur avec son équipe */
 struct Trainer {
     const char *name;
     Creature    team[MAX_TEAM];
     int         nb_team;
-    int         reward_money;
-    int         defeated;      /* 1 une fois battu                                   */
+    int         reward_money;  /* argent gagné si on le bat */
+    int         defeated;  /* 1 une fois battu */
 };
 
-/* ------------------------------------------------------------------- arènes  */
+/* Gym : une arène avec son champion */
 typedef struct {
     const char *city;
     Type        type;
     Trainer     leader;
     const char *badge;
-    int         min_badges;    /* badges nécessaires pour entrer                     */
+    int         min_badges;  /* badges nécessaires pour entrer */
 } Gym;
 
-/* à faire : le joueur peut-il défier cette arène ? */
+/* --- gym.c --- */
 int  gym_can_enter(const Player *p, const Gym *g);
-/* à faire : combat contre le champion, badge et argent si victoire, 1 si gagné        */
+
 int  gym_challenge(Player *p, Gym *g);
-/* à faire : le joueur a-t-il les 8 badges ? Ligue finale débloquée                    */
+
 int  league_unlocked(const Player *p);
 
-/* ------------------------------------------------------------ rencontres     */
+/* Encounter : une espèce possible dans une zone */
 typedef struct {
     const Species *species;
     int            min_level, max_level;
-    int            weight;     /* probabilité relative                               */
+    int            weight;  /* poids : probabilité relative (13 = environ 2 fois plus fréquent que 6) */
 } Encounter;
 
+/* Zone : un tableau de rencontres possibles */
 typedef struct {
     const char *name;
-    Encounter   table[10];
-    int         nb;
+    Encounter   table[10];  /* 10 rencontres au plus */
+    int         nb;  /* combien sont utilisées */
 } Zone;
 
-/* à faire : tire une créature sauvage dans la zone selon les poids et les niveaux     */
+/* --- zone.c --- */
 Creature zone_random_encounter(const Zone *z);
 
-/* --------------------------------------------------------------- sauvegarde  */
-/* à faire : fichier binaire. Attention : les pointeurs (species, move, item) ne
-   se sauvegardent pas tels quels. On enregistre des identifiants (id d'espèce,
-   index de capacité...) et on retrouve les pointeurs au chargement.                  */
+/* --- save.c : sauvegarde / chargement --- */
 int  game_save(const char *path, const Player *p);
 int  game_load(const char *path, Player *p);
 
-/* ------------------------------------------------------------- données       */
-/* à faire : tables globales des espèces, capacités, objets, arènes, zones            */
+/* --- data.c : recherche par id --- */
 const Species *species_by_id(int id);
 const Move    *move_by_id(int id);
 const Item    *item_by_id(int id);
 
-#endif
+#endif  /* fin du #ifndef */

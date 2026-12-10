@@ -2,9 +2,9 @@
 #define DEMO_H
 #include "pokemon.h"
 
-#define NB_MOVES 8
-#define NB_SPECIES 5
-#define NB_ITEMS 5
+#define NB_MOVES 26
+#define NB_SPECIES 23
+#define NB_ITEMS 7
 
 extern const Move MOVES[NB_MOVES];
 extern const Species SPECIES[NB_SPECIES];
