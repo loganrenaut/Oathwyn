@@ -1,5 +1,6 @@
 #include "game.h"
 #include "avatar.h"
+#include "world.h"
 #include "interactable.h"
 #include <stdio.h>
 #include <stdlib.h>

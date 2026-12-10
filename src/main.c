@@ -47,7 +47,7 @@ int main(void)
 
     player_print(stdout, &rpg_player);
     
-    if(!map_init(&world, 70, 70)) {
+    if(!map_init(&world, 50, 50)) {
         SDL_Log("Failed to initialize world map");
         world_objects_destroy(&objects);
         return EXIT_FAILURE;
@@ -63,7 +63,25 @@ int main(void)
 
     spawn->walkable = true;
 
-    Tile *chest_tile = map_get_tile(&world, 0, 1);
+    Tile *spawn_down = map_get_tile(&world, 0, 1);
+
+    if (spawn_down == NULL) {
+        map_destroy(&world);
+        return EXIT_FAILURE;
+    }
+
+    spawn_down->walkable = true;
+
+    Tile *spawn_right = map_get_tile(&world, 1, 0);
+
+    if (spawn_right == NULL) {
+        map_destroy(&world);
+        return EXIT_FAILURE;
+    }
+
+    spawn_right->walkable = true;
+
+    Tile *chest_tile = map_get_tile(&world, 0, 3);
     chest_tile->walkable = true;
 
     if(!world_objects_init(&objects, &world)) {
